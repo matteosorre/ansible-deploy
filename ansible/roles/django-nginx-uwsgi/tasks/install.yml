@@ -5,11 +5,16 @@
     pkg:
       - uwsgi
       - uwsgi-plugin-python3
-      - nginx
       - virtualenv
       - fail2ban
       - rsync
     state: present
+- name: Installing nginx
+  become: True
+  apt:
+    pkg: nginx
+    state: present
+  when: install_nginx | bool
 - name: Installing extra packages
   become: True
   apt:

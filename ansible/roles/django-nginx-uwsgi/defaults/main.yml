@@ -1,3 +1,9 @@
 ---
 # defaults file for django-nginx-uwsgi
 nginx_config_variant: basic
+# extra args passed to pip when installing requirements
+# set to "--upgrade" to always check PyPI for newer versions of every package
+pip_extra_args: ""
+# install nginx from the distro apt repository
+# set to false if nginx is installed by other means (e.g. compiled from source)
+install_nginx: true
