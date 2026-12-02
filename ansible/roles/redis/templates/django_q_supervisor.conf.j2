@@ -1,12 +1,14 @@
-[program:{{ project_name }}_django_q]
+{% set log_file = item.log_file | default(django_q_log_file if item.name == 'default' else '/var/log/' ~ django_q_program ~ '.log') %}
+[program:{{ django_q_program }}]
 directory={{ django_dir }}
 command={{ virtualenv_path }}/bin/python {{ django_dir }}/manage.py qcluster
 user={{ django_q_user }}
 autostart=true
 autorestart=true
 redirect_stderr=true
-stdout_logfile={{ django_q_log_file }}
-stderr_logfile={{ django_q_log_file }}
+stdout_logfile={{ log_file }}
+stderr_logfile={{ log_file }}
 startsecs=10
 stopwaitsecs=600
-environment=DJANGO_SETTINGS_MODULE={{ django_project }}.settings.{{ deploy_environment }}
+environment=DJANGO_SETTINGS_MODULE="{{ django_project }}.settings.{{ deploy_environment }}"{% if item.cluster_name is defined %},Q_CLUSTER_NAME="{{ item.cluster_name }}"{% endif %}
+

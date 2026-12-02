@@ -9,6 +9,9 @@
 - name: restart supervisord
   become: true
   supervisorctl:
-    name: "{{ project_name }}_django_q"
+    name: "{{ project_name }}_django_q{{ '' if item.name == 'default' else '_' ~ item.name }}"
     state: restarted
+  loop: "{{ django_q_clusters }}"
+  loop_control:
+    label: "{{ item.name }}"
   ignore_errors: yes

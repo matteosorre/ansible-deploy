@@ -20,12 +20,35 @@ redis_maxmemory_policy: allkeys-lru   # Eviction policy
 
 # Django-Q supervisord configuration (optional)
 configure_django_q: false             # Set to true to auto-configure supervisord for Django-Q
-django_q_workers: 4                   # Number of Django-Q workers
-django_project_path: ""               # Absolute path to Django project (e.g., /var/www/myproject)
-django_virtualenv_path: ""            # Absolute path to virtualenv (e.g., /var/www/myproject/venv)
 django_q_user: www-data               # User to run Django-Q as
-django_q_log_file: /var/log/django_q.log  # Log file path
+django_q_log_file: /var/log/{{ project_name }}_django_q.log  # Log file of the default cluster
+django_q_clusters:                    # One supervisor program per cluster
+  - name: default
 ```
+
+The paths come from the variables of the `django-nginx-uwsgi` role (`django_dir`,
+`virtualenv_path`, `django_project`, `deploy_environment`).
+The number of workers is configured in the Django settings (`Q_CLUSTER['workers']`), not here.
+
+### Multiple clusters
+
+Each entry of `django_q_clusters` becomes a supervisor program:
+
+- `name: default` runs `Q_CLUSTER` as program `{{ project_name }}_django_q`, logging to `django_q_log_file`;
+- any other `name` becomes program `{{ project_name }}_django_q_<name>`, logging to
+  `/var/log/{{ project_name }}_django_q_<name>.log` (override with `log_file`);
+- `cluster_name`, if set, is passed as `Q_CLUSTER_NAME`, so `qcluster` starts that entry of
+  `Q_CLUSTER['ALT_CLUSTERS']` instead of the main cluster.
+
+```yaml
+django_q_clusters:
+  - name: default
+  - name: ai
+    cluster_name: sled_ai   # must match a key of Q_CLUSTER['ALT_CLUSTERS']
+```
+
+Removing an entry does not remove its program: delete
+`/etc/supervisor/conf.d/<program>.conf` on the server and run `supervisorctl update`.
 
 ## What This Role Does
 
@@ -64,8 +87,6 @@ With custom variables:
     - role: redis
       vars:
         configure_django_q: true
-        django_project_path: /var/www/myproject
-        django_virtualenv_path: /var/www/myproject/venv
         django_q_user: www-data
 ```
 

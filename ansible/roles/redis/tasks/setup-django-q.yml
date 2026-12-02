@@ -11,7 +11,12 @@
   become: true
   template:
     src: "{{ role_path }}/templates/django_q_supervisor.conf.j2"
-    dest: "/etc/supervisor/conf.d/{{ project_name }}_django_q.conf"
+    dest: "/etc/supervisor/conf.d/{{ django_q_program }}.conf"
+  vars:
+    django_q_program: "{{ project_name }}_django_q{{ '' if item.name == 'default' else '_' ~ item.name }}"
+  loop: "{{ django_q_clusters }}"
+  loop_control:
+    label: "{{ item.name }}"
   when: configure_django_q
   notify: restart supervisord
 
@@ -23,10 +28,13 @@
     enabled: yes
   when: configure_django_q
 
-- name: Start Django-Q worker via supervisorctl
+- name: Start Django-Q clusters via supervisorctl
   become: true
   supervisorctl:
-    name: "{{ project_name }}_django_q"
+    name: "{{ project_name }}_django_q{{ '' if item.name == 'default' else '_' ~ item.name }}"
     state: restarted
+  loop: "{{ django_q_clusters }}"
+  loop_control:
+    label: "{{ item.name }}"
   when: configure_django_q
   ignore_errors: yes

@@ -8,6 +8,12 @@ redis_maxmemory_policy: allkeys-lru
 
 # Django-Q configuration
 configure_django_q: false
-django_q_workers: 1
 django_q_user: www-data
 django_q_log_file: /var/log/{{ project_name }}_django_q.log
+# One supervisor program per cluster. The cluster named "default" runs Q_CLUSTER and
+# keeps the program name {{ project_name }}_django_q; every other entry becomes
+# {{ project_name }}_django_q_<name> and starts the Django-Q ALT_CLUSTERS entry given by
+# cluster_name (passed as Q_CLUSTER_NAME). Optional per-cluster key: log_file.
+# Workers are configured in the Django settings, not here.
+django_q_clusters:
+  - name: default
